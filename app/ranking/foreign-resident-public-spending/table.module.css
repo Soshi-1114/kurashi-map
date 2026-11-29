@@ -1,0 +1,9 @@
+.table th[scope="row"],
+.table th:first-child {
+  text-align: left;
+  white-space: normal;
+}
+
+.table tbody th[scope="row"] {
+  position: static;
+}
