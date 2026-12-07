@@ -10,7 +10,12 @@ describe("sitemap", () => {
 
   it("全URLを一度だけ掲載し、地図ハブも欠けない", async () => {
     const entries = await entriesP;
-    expect(entries.length).toBe(3145);
+    expect(entries.length).toBe(3291);
+    for (const slug of ["designated-city-rent", "designated-city-population-growth"]) {
+      const path = `/ranking/${slug}`;
+      expect(entries.filter(entry => new URL(entry.url).pathname === path)).toHaveLength(1);
+      expect(entries.some(entry => new URL(entry.url).pathname.startsWith(`${path}/`))).toBe(false);
+    }
     expect(new Set(entries.map((e) => e.url)).size).toBe(entries.length);
     for (const path of ["/", "/map", ...MAP_HUBS.map((h) => h.href), ...FOREIGN_RANKINGS.map(foreignRankingPath), "/ranking", "/compare", "/bousai/stockpile"]) {
       expect(entries.some((e) => e.url === absoluteUrl(path))).toBe(true);

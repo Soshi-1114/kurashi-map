@@ -37,7 +37,7 @@ export async function generateStaticParams() {
   for (const p of PREFS) {
     const munis = await listMunicipalities(p.slug);
     for (const r of RANKINGS) {
-      if (rankBy(r, munis, 1).length > 0) params.push({ metric: r.slug, pref: p.slug });
+      if (!r.nationalOnly && rankBy(r, munis, 1).length > 0) params.push({ metric: r.slug, pref: p.slug });
     }
   }
   return params;
@@ -93,7 +93,7 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   const params = await props.params;
   const def = getRankingBySlug(params.metric);
   const pref = getPrefBySlug(params.pref);
-  if (!def || !pref) return { title: "見つかりません | KurashiMap" };
+  if (!def || def.nationalOnly || !pref) return { title: "見つかりません | KurashiMap" };
   const ranked = await rankedFor(def, params.pref);
   const top1 = ranked[0] ? (ranked[0].displayName ?? ranked[0].name) : "—";
   const freshness = def.freshnessLabel?.(ranked[0] ?? null) ?? null;
@@ -135,7 +135,7 @@ export default async function PrefRankingPage(props: { params: Promise<Params> }
   const params = await props.params;
   const def = getRankingBySlug(params.metric);
   const pref = getPrefBySlug(params.pref);
-  if (!def || !pref) notFound();
+  if (!def || def.nationalOnly || !pref) notFound();
 
   const munis = await listMunicipalities(params.pref);
   const ranked = rankBy(def, munis);
@@ -170,7 +170,7 @@ export default async function PrefRankingPage(props: { params: Promise<Params> }
 
   // 同じ県の「ほかの指標」リンク（データのある指標のみ）
   const otherMetrics = RANKINGS.filter(
-    (r) => r.slug !== def.slug && rankBy(r, munis, 1).length > 0,
+    (r) => !r.nationalOnly && r.slug !== def.slug && rankBy(r, munis, 1).length > 0,
   );
   // 対応する地図ハブがある指標のみ「地図で見る」CTA を出す。?pref= ディープリンクで
   // 当該県へ初期フォーカスする（lib/mapDeepLink.ts）。
@@ -246,7 +246,7 @@ export default async function PrefRankingPage(props: { params: Promise<Params> }
       <RankingExplorer
         rows={ranked.map(m => ({ code: m.code, name: m.displayName ?? m.name, pref: m.pref, value: def.display(m) }))}
         metric={def.slug} columnLabel={def.columnLabel} isList={isList} initialPref={pref.slug}
-        metrics={RANKINGS.map(r => ({ slug: r.slug, label: r.shortLabel }))}
+        metrics={RANKINGS.filter(r => !r.nationalOnly).map(r => ({ slug: r.slug, label: r.shortLabel }))}
         topCompare={compareAttribution ? <>{!isList && podium.length >= 2 && compareAttribution && (
           <div className="rk-podium-compare">
             <div className="rk-podium-compare-copy">

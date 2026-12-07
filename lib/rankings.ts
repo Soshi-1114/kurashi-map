@@ -9,7 +9,7 @@ import { hasRent } from "./rentColor";
 import { hasLandPrice } from "./landPrice";
 import { isWaitlistDisclosed } from "./waitlist";
 import { isAmenitiesCounted } from "./coverage";
-import { hasAgeData, elderlyRatioPct, elderlyRatioText, AGE_FRESHNESS_SUFFIX } from "./ageStats";
+import { hasAgeData, elderlyRatioPct, elderlyRatioText, youngRatioPct, youngRatioText, AGE_FRESHNESS_SUFFIX } from "./ageStats";
 import { isFiscalRankable, fiscalIndexText } from "./fiscal";
 import { formatAsOfJa } from "./format";
 import { hasForeignData, foreignRatioPct } from "./foreignResidents";
@@ -25,6 +25,7 @@ export type RankingCategory = "住まい" | "人口・まち" | "子育て・生
 
 export type RankingDef = {
   slug: string;
+  nationalOnly?: boolean;
   /** ナビゲーションのグルーピング用カテゴリ */
   category: RankingCategory;
   /** ページ H1 / 見出し用のフレーズ */
@@ -559,11 +560,61 @@ function foreignMetaDescription(highLow: "高い" | "低い") {
   };
 }
 
+const AREA_RANKING_NOTE = "面積は平方キロメートル（km²）で表示します。境界未定部を持つ自治体には公表参考値を使用し、面積データのない自治体は集計対象外です。政令指定都市は市全体を掲載し、行政区の面積は重ねて数えません。東京23特別区は個別に掲載します。";
+
+const areaRankingValues = {
+  columnLabel: "面積",
+  qualifies: (m: Municipality) => m.areaKm2 != null && Number.isFinite(m.areaKm2) && m.areaKm2 > 0,
+  sortValue: (m: Municipality) => m.areaKm2 ?? 0,
+  display: (m: Municipality) => m.areaKm2 == null ? "—" : `${m.areaKm2.toLocaleString("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km²`,
+};
+
+const designatedCityCodes = new Set([
+  "01100", "04100", "11100", "12100", "14100", "14130", "14150", "15100",
+  "22100", "22130", "23100", "26100", "27100", "27140", "28100",
+  "33100", "34100", "40100", "40130", "43100",
+]);
+
 export const RANKINGS: RankingDef[] = [
+  {
+    slug: "designated-city-rent",
+    nationalOnly: true,
+    category: "住まい",
+    title: "政令指定都市の家賃ランキング（安い順）",
+    shortLabel: "政令市の家賃",
+    description: "政令指定都市の民営借家の平均家賃を安い順に比較。住宅・土地統計調査に基づき、各市の月額を掲載します。",
+    lead: "政令指定都市の市全体の民営借家の平均家賃を、安い順に並べました。",
+    note: "2023年住宅・土地統計調査の加重平均です。間取りや床面積を揃えた募集家賃ではありません。",
+    related: { slug: "designated-city-population-growth", label: "政令指定都市の人口増加率ランキング" },
+    mapHub: "/map/rent",
+    columnLabel: "平均家賃",
+    order: "asc",
+    qualifies: (m) => designatedCityCodes.has(m.code) && m.rent.asOf === "2023" && !m.rent.isEstimated && hasRent(m.rent.value),
+    sortValue: (m) => m.rent.value,
+    display: (m) => `${m.rent.value.toLocaleString("ja-JP")}円/月`,
+  },
+  {
+    slug: "designated-city-population-growth",
+    nationalOnly: true,
+    category: "人口・まち",
+    title: "政令指定都市の人口増加率ランキング",
+    shortLabel: "政令市の人口増加率",
+    description: "政令指定都市を2020年から2025年の人口増減率が高い順に比較。市全体の国勢調査人口に基づくランキングです。",
+    lead: "政令指定都市の市全体の人口を比較し、2020年から2025年の人口増減率が高い順に並べました。",
+    note: "国勢調査人口の増減率です。転入・転出や出生・死亡の内訳は含みません。",
+    related: { slug: "designated-city-rent", label: "政令指定都市の家賃ランキング" },
+    mapHub: "/map/population-trend",
+    columnLabel: "人口増減率（2020→2025）",
+    order: "desc",
+    qualifies: (m) => designatedCityCodes.has(m.code) && typeof m.populationChangeRate === "number" && Number.isFinite(m.populationChangeRate),
+    sortValue: (m) => m.populationChangeRate ?? 0,
+    display: (m) => `${(m.populationChangeRate ?? 0).toFixed(1)}%`,
+  },
   {
     slug: "rent-cheap",
     category: "住まい",
     title: "家賃が安い市区町村ランキング",
+    related: { slug: "designated-city-rent", label: "政令指定都市の家賃ランキング" },
     seoTitle: "家賃相場が安い市区町村ランキング",
     shortLabel: "家賃が安い",
     description:
@@ -811,6 +862,7 @@ export const RANKINGS: RankingDef[] = [
     title: "人口密度が高い市区町村ランキング",
     seoTitleAnswer: nihonichiTop1,
     shortLabel: "人口密度が高い",
+    related: { slug: "area-largest", label: "市区町村の面積ランキング" },
     description:
       "全国の市区町村を人口密度（人/km²）が高い順にランキング。最も人口密度が高いのは{top1}。国勢調査人口と国土地理院の面積データで比較できます。",
     metaDescription: populationMetaDescription("densityHigh"),
@@ -827,6 +879,39 @@ export const RANKINGS: RankingDef[] = [
       const d = populationDensity(m);
       return d == null ? "—" : densityText(d);
     },
+  },
+  {
+    slug: "area-largest",
+    category: "人口・まち",
+    title: "市区町村の面積ランキング（広い順）",
+    seoTitleAnswer: nihonichiTop1,
+    prefSeoTitle: "市区町村の面積ランキング（広い順）",
+    shortLabel: "面積が広い",
+    description:
+      "全国の市区町村を面積が広い順にランキング。1位は{top1}。国土地理院の公表値をもとに自治体の面積を比較できます。",
+    lead: "国土地理院「全国都道府県市区町村別面積調」の公表値を、市区町村の面積が広い順に並べたランキングです。",
+    note: AREA_RANKING_NOTE,
+    faq: [
+      {
+        q: "面積と人口密度はどう違いますか？",
+        a: "面積は自治体の土地の広さです。人口密度は人口を面積で割った、1km²あたりの人口です。",
+      },
+    ],
+    related: { slug: "area-smallest", label: "面積が狭い市区町村ランキング" },
+    order: "desc",
+    ...areaRankingValues,
+  },
+  {
+    slug: "area-smallest",
+    category: "人口・まち",
+    title: "市区町村の面積ランキング（狭い順）",
+    shortLabel: "面積が狭い",
+    description: "全国の市区町村を面積が狭い順に比較。最も面積が狭いのは{top1}。国土地理院の公表値に基づくランキングです。",
+    lead: "国土地理院「全国都道府県市区町村別面積調」の公表値を、市区町村の面積が狭い順に並べたランキングです。",
+    note: AREA_RANKING_NOTE,
+    related: { slug: "area-largest", label: "面積が広い市区町村ランキング" },
+    order: "asc",
+    ...areaRankingValues,
   },
   {
     slug: "population-density-low",
@@ -893,6 +978,22 @@ export const RANKINGS: RankingDef[] = [
       const r = m.populationChangeRate ?? 0;
       return `${r > 0 ? "+" : ""}${r.toFixed(1)}%`;
     },
+  },
+  {
+    slug: "young-population-share",
+    category: "人口・まち",
+    title: "子どもの割合が高い市区町村ランキング",
+    shortLabel: "子どもの割合が高い",
+    description: "全国の市区町村を0〜14歳の割合が高い順に比較。1位は{top1}。住民基本台帳から年少人口割合を集計しています。",
+    lead: "住民基本台帳をもとに、総人口に占める0〜14歳の割合（年少人口割合）が高い市区町村を並べました。",
+    note: "同じ基準日の住民基本台帳の0〜14歳人口を総人口で割って算出します。外国人住民を含みます。",
+    related: { slug: "aging-high", label: "市区町村の高齢化率ランキング" },
+    freshnessLabel: agingFreshnessLabel,
+    columnLabel: "0〜14歳の割合",
+    order: "desc",
+    qualifies: (m) => hasAgeData(m.ageStats),
+    sortValue: (m) => youngRatioPct(m.ageStats) ?? 0,
+    display: (m) => youngRatioText(m.ageStats),
   },
   {
     slug: "aging-high",
@@ -1087,7 +1188,7 @@ export function getRankingBySlug(slug: string): RankingDef | null {
  * タイトル定義と同じファイルに置き、title を増やす時に目に入るようにしている。
  */
 export function splitRankingTitle(title: string): { em: string; rest: string } {
-  for (const suffix of ["市区町村ランキング", "の市区町村"]) {
+  for (const suffix of ["ランキング（広い順）", "ランキング（狭い順）", "ランキング（安い順）", "市区町村ランキング", "ランキング", "の市区町村"]) {
     if (title.endsWith(suffix)) return { em: title.slice(0, -suffix.length), rest: suffix };
   }
   return { em: title, rest: "" };
