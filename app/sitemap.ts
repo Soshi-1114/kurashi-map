@@ -101,7 +101,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // 県別ランキング（県 × 指標。該当データのある組み合わせのみ）
     ...PREFS.flatMap((p) => {
       const munis = muniLevelOnly(byPref.get(p.slug) ?? []);
-      return RANKINGS.filter((r) => munis.some((m) => r.qualifies(m))).map((r) => ({
+      return RANKINGS.filter((r) => !r.nationalOnly && munis.some((m) => r.qualifies(m))).map((r) => ({
         url: absoluteUrl(`/ranking/${r.slug}/${p.slug}`),
         ...revisionField(`/ranking/${r.slug}/${p.slug}`),
         changeFrequency: "monthly" as const,

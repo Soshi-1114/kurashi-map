@@ -23,7 +23,7 @@ import { FurusatoBand } from "@/components/monetization/FurusatoBand";
 import { FurusatoLink } from "@/components/monetization/FurusatoLink";
 import { furusatoLink } from "@/lib/monetization";
 import { furunaviMunicipalPageUrl } from "@/lib/furunaviMunicipals";
-import { populationSearchCopy } from "@/lib/populationSearchCopy";
+import { populationDensitySearchCopy, populationSearchCopy } from "@/lib/populationSearchCopy";
 import ForeignRankingLinks from '@/components/foreign-resident-issues/ForeignRankingLinks';
 
 type Params = { metric: string };
@@ -44,12 +44,12 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   const params = await props.params;
   const def = getRankingBySlug(params.metric);
   if (!def) return { title: "見つかりません | KurashiMap" };
-  const top = await rankedFor(def, def.slug === "population-most" ? undefined : 1);
+  const top = await rankedFor(def, ["population-most", "population-density"].includes(def.slug) ? undefined : 1);
   const top1 = top[0] ? `${prefNameOf(top[0].pref)}${top[0].displayName ?? top[0].name}` : "—";
   const freshness = def.freshnessLabel?.(top[0] ?? null) ?? null;
   // 「｜日本一は{1位}」のような答えフレーズは 1位が実在するときだけ title 末尾に足す。
   const answer = top[0] && def.seoTitleAnswer ? `｜${def.seoTitleAnswer(top[0])}` : "";
-  const searchCopy = populationSearchCopy({ metric: def.slug, top: top[0], count: top.length, shown: Math.min(TOP_TABLE, top.length) });
+  const searchCopy = def.slug === "population-density" ? populationDensitySearchCopy(top[0], top.length) : populationSearchCopy({ metric: def.slug, top: top[0], count: top.length, shown: Math.min(TOP_TABLE, top.length) });
   const title = `${searchCopy?.title ?? `${def.seoTitle ?? def.title}${answer}`}${freshness ? `【${freshness}】` : "【全国】"}｜${SITE.name}`;
   // description 末尾にデータの基準年度を追記（文中に同じ年が既出ならスキップ）。
   const description = appendFreshness(
@@ -87,7 +87,7 @@ export default async function RankingPage(props: { params: Promise<Params> }) {
   const fullRanked = rankBy(def, allMunis);
   const ranked = fullRanked.slice(0, TOP_TABLE);
   if (ranked.length === 0) notFound();
-  const searchCopy = populationSearchCopy({ metric: def.slug, top: ranked[0], count: fullRanked.length, shown: ranked.length });
+  const searchCopy = def.slug === "population-density" ? populationDensitySearchCopy(ranked[0], fullRanked.length) : populationSearchCopy({ metric: def.slug, top: ranked[0], count: fullRanked.length, shown: ranked.length });
   // membershipList 型（例: 待機児童ゼロ）は「条件に該当する自治体の一覧」で、並び順は
   // 人口など別の指標。順位・メダル・「N位」表記を出すと意味を誤読するため見せ方を変える。
   const isList = def.membershipList === true;
@@ -99,7 +99,7 @@ export default async function RankingPage(props: { params: Promise<Params> }) {
   // ランキング流入が地図体験まで届いていないため、ヒーローに共通導線を置く）。
   const mapHub = mapHubByHref(def.mapHub);
   // この指標に該当データがある都道府県（県別ランキングへの導線）
-  const prefsWithData = PREFS.filter((p) => allMunis.some((m) => m.pref === p.slug && def.qualifies(m)));
+  const prefsWithData = PREFS.filter((p) => !def.nationalOnly && allMunis.some((m) => m.pref === p.slug && def.qualifies(m)));
 
   // データ鮮度ラベル（指標の asOf 由来）。
   const top1 = ranked[0] ?? null;
@@ -158,7 +158,10 @@ export default async function RankingPage(props: { params: Promise<Params> }) {
 
       <header className="rk-hero rk-hero-compact">
         <span className="rk-eyebrow"><Database size={14} aria-hidden="true" />市区町村ランキング</span>
-        <RankingScopeHeader title={searchCopy?.title ?? def.title} lead={def.lead} />
+        <RankingScopeHeader
+          title={searchCopy?.title ?? def.title}
+          lead={def.slug === "population-density" ? searchCopy?.lead ?? def.lead : def.lead}
+        />
         <ul className="rk-hero-meta">
           <li className="rk-meta-pill">
             <Trophy size={13} aria-hidden="true" />
@@ -180,8 +183,8 @@ export default async function RankingPage(props: { params: Promise<Params> }) {
 
       <RankingExplorer
         rows={fullRanked.map(m => ({ code: m.code, name: m.displayName ?? m.name, pref: m.pref, value: def.display(m) }))}
-        metric={def.slug} columnLabel={def.columnLabel} isList={isList}
-        metrics={RANKINGS.map(r => ({ slug: r.slug, label: r.shortLabel }))}
+        metric={def.slug} nationalOnly={def.nationalOnly} columnLabel={def.columnLabel} isList={isList}
+        metrics={RANKINGS.map(r => ({ slug: r.slug, label: r.shortLabel, nationalOnly: r.nationalOnly }))}
       />
 
       {def.nextUpdate && <details className="rk-update"><summary>データの更新予定</summary><p>{def.nextUpdate}</p></details>}

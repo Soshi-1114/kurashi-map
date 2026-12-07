@@ -181,7 +181,7 @@ export default async function PrefPage(props: { params: Promise<Params> }) {
 
   // 県別ランキングへの導線。データのある指標だけを全件並べる（従来は家賃・人口の4本のみ
   // で、14指標×47県のページが既に存在するのに大半が孤立していた）。
-  const prefRankings = RANKINGS.filter((r) => muni.some(r.qualifies));
+  const prefRankings = RANKINGS.filter((r) => !r.nationalOnly && muni.some(r.qualifies));
 
   const ldJson = {
     "@context": "https://schema.org",
