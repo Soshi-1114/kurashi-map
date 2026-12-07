@@ -24,3 +24,16 @@ export function populationSearchCopy({ metric, pref, top, count, shown }: {
   const definition = "政令指定都市は市全体を1件とし、行政区を重複計上しません。東京23特別区は各区を対象とします。";
   return { title, description: `${coverage}${leader}${method}`, lead: `${coverage}${leader}${method}${definition}` };
 }
+
+export function populationDensitySearchCopy(top: Municipality | undefined, count: number) {
+  if (!top?.areaKm2 || count <= 0) return null;
+  const name = `${prefNameOf(top.pref)}${top.displayName ?? top.name}`;
+  const density = Math.round(top.population / top.areaKm2).toLocaleString("ja-JP");
+  const coverage = `全国${count.toLocaleString("ja-JP")}市区町村を、1km²あたりの人口が多い順に比較します。`;
+  const leader = `1位は${name}（約${density}人/km²）です。`;
+  return {
+    title: "日本の人口密度ランキング｜全国の市区町村を比較",
+    description: `${leader}${coverage}国勢調査人口と国土地理院の面積を使用しています。`,
+    lead: `${leader}${coverage}政令指定都市は市全体、東京23特別区は区ごとに集計しています。`,
+  };
+}

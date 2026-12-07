@@ -14,17 +14,19 @@ import { ShareButton } from "@/components/ShareButton";
 import ContentFeedback from "@/components/ContentFeedback";
 import { useRankingRestTracking } from "@/lib/useRankingRestTracking";
 
-export default function RankingExplorer({ rows, metric, columnLabel, isList, initialPref, metrics, topCompare }: {
+export default function RankingExplorer({ rows, metric, columnLabel, isList, initialPref, metrics, topCompare, nationalOnly }: {
   rows: RankingRow[];
   metric: string;
   columnLabel: string;
   isList: boolean;
   initialPref?: string;
-  metrics: { slug: string; label: string }[];
+  metrics: { slug: string; label: string; nationalOnly?: boolean }[];
   topCompare?: React.ReactNode;
+  nationalOnly?: boolean;
 }) {
   const initial = parseRankingScope(null, initialPref);
-  const scope = useRankingScope(initialPref);
+  const selectedScope = useRankingScope(initialPref);
+  const scope = nationalOnly ? "all" : selectedScope;
   const [query, setQuery] = useState("");
   const { toggle, candidates } = useCompareSelection();
   const scoped = scopedRankingRows(rows, scope);
@@ -61,15 +63,15 @@ export default function RankingExplorer({ rows, metric, columnLabel, isList, ini
 
   return <section className="rk-explorer" aria-label="地域を選んでランキングを調べる">
     <div className="rk-explorer-controls">
-      <label>対象地域<select value={scope} onChange={e => chooseScope(e.target.value as RankingScope)}>
+      {!nationalOnly && <label>対象地域<select value={scope} onChange={e => chooseScope(e.target.value as RankingScope)}>
         <option value="all">全国</option>
         <optgroup label="地方">{REGIONS.map(r => <option key={r.key} value={`region:${r.key}`}>{r.nameJa}</option>)}</optgroup>
         <optgroup label="都道府県">{PREFS.slice().sort((a, b) => a.codePrefix.localeCompare(b.codePrefix)).map(p => <option key={p.slug} value={`pref:${p.slug}`}>{p.nameJa}</option>)}</optgroup>
-      </select></label>
-      <label>調べる指標<select value={metric} onChange={e => navigateDocument(rankingScopeHref(e.target.value, scope))}>{metrics.map(m => <option key={m.slug} value={m.slug}>{m.label}</option>)}</select></label>
+      </select></label>}
+      <label>調べる指標<select value={metric} onChange={e => navigateDocument(rankingScopeHref(e.target.value, metrics.find(m => m.slug === e.target.value)?.nationalOnly ? "all" : scope))}>{metrics.map(m => <option key={m.slug} value={m.slug}>{m.label}</option>)}</select></label>
       <label><span className="sr-only">市区町村を検索</span><input type="search" value={query} placeholder="市区町村名を入力" onChange={e => setQuery(e.target.value)} /></label>
     </div>
-    <div className="rk-explorer-heading"><h2>{label}の{isList ? "該当自治体一覧" : "ランキング"}</h2><p role="status">対象{scoped.length.toLocaleString()}自治体{normalized ? `・検索結果${matches.length.toLocaleString()}件` : scope === "all" ? "・上位100件を掲載（検索は全件対象）" : ""}</p></div>
+    <div className="rk-explorer-heading"><h2>{label}の{isList ? "該当自治体一覧" : "ランキング"}</h2><p role="status">対象{scoped.length.toLocaleString()}自治体{normalized ? `・検索結果${matches.length.toLocaleString()}件` : scope === "all" && scoped.length > 100 ? "・上位100件を掲載（検索は全件対象）" : ""}</p></div>
     {scope === "region:kanto" && <p className="rk-explorer-note">関東：1都6県</p>}
     {isList && <p className="rk-explorer-note">順位ではなく、条件に該当する自治体の一覧です。</p>}
     <div className="rk-explorer-grid">
