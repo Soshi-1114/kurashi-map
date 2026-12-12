@@ -15,11 +15,15 @@
 
 ## セットアップ
 
+CI と同じ Node.js 22 系での開発を推奨します。nvm を使う場合は `nvm install` で `.nvmrc` の指定を読み込めます。対応バージョンは `package.json` の `engines` を参照してください。
+
 ```bash
-npm install
+npm ci
 npm run dev
 # → http://localhost:3000
 ```
+
+開発時の検証コマンドと設計・データ運用のルールは [AGENTS.md](AGENTS.md) を参照してください。
 
 ビルド確認（全自治体の詳細ページを静的生成）:
 
@@ -27,7 +31,7 @@ npm run dev
 npm run build
 ```
 
-データ取得スクリプトを動かす場合のみ、`.env.example` を `.env.local` にコピーして API キーを設定します（閲覧・ビルドには不要）。`.env.local` はコミットしないでください。
+通常の閲覧・ビルドに API キーは不要です。データ取得や分析などで認証が必要な場合は、`.env.example` を `.env.local` にコピーし、使う機能に必要な変数を設定します。`.env.local` はコミットしないでください。
 
 - `REINFOLIB_API_KEY` … 国土交通省「不動産情報ライブラリ」（地価・ハザード・生活インフラ）
 - `ESTAT_APP_ID` … e-Stat（人口・家賃）
