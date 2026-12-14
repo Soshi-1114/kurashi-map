@@ -25,6 +25,7 @@ import PageShell from "@/components/PageShell";
 import { FurusatoBand } from "@/components/monetization/FurusatoBand";
 import TrackedCompareLink from "@/components/ranking/TrackedCompareLink";
 import { populationSearchCopy } from "@/lib/populationSearchCopy";
+import { prefRankingAnswer, targetedPrefRankingCopy } from "@/lib/rankingLandingCopy";
 import ForeignRankingLinks from '@/components/foreign-resident-issues/ForeignRankingLinks';
 
 type Params = { metric: string; pref: string };
@@ -96,6 +97,8 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   if (!def || def.nationalOnly || !pref) return { title: "見つかりません | KurashiMap" };
   const ranked = await rankedFor(def, params.pref);
   const top1 = ranked[0] ? (ranked[0].displayName ?? ranked[0].name) : "—";
+  const targetedCopy = targetedPrefRankingCopy(def, pref.slug, ranked);
+  const answer = ranked[0] ? await prefRankingAnswer(def.slug, pref.slug, ranked[0]) : null;
   const freshness = def.freshnessLabel?.(ranked[0] ?? null) ?? null;
   const fresh = freshness ? `【${freshness}】` : "";
   const searchCopy = populationSearchCopy({ metric: def.slug, pref: pref.slug, top: ranked[0], count: ranked.length, shown: ranked.length });
@@ -108,13 +111,14 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   const medianText = ranked.length > 0 && !def.membershipList ? `県内中央値は${def.display(medianOf(ranked))}。` : "";
   // 末尾にデータの基準年度を追記（文中に同じ年が既出ならスキップ）。
   const description = appendFreshness(
-    searchCopy?.description ?? `${pref.nameJa}の${def.title}（${pref.nameJa}内${ranked.length}市区町村を掲載）。1位は${top1}。${medianText}政府統計の実データで比較できる${SITE.name}。`,
+    answer?.text ?? targetedCopy?.description ?? searchCopy?.description ?? `${pref.nameJa}の${def.title}（${pref.nameJa}内${ranked.length}市区町村を掲載）。1位は${top1}。${medianText}政府統計の実データで比較できる${SITE.name}。`,
     freshness,
   );
   const url = absoluteUrl(`/ranking/${def.slug}/${pref.slug}`);
   const ogImage = absoluteUrl(`/api/og/ranking/${def.slug}`);
+  const resolvedTitle = targetedCopy ? `${targetedCopy.title}${fresh}｜${SITE.name}` : title;
   return {
-    title,
+    title: resolvedTitle,
     description,
     metadataBase: new URL(SITE.baseUrl),
     alternates: { canonical: url },
@@ -122,12 +126,12 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
       type: "website",
       locale: SITE.locale,
       url,
-      title,
+      title: resolvedTitle,
       description,
       siteName: SITE.name,
       images: [{ url: ogImage, width: 1200, height: 630, alt: `${pref.nameJa}の${def.title}` }],
     },
-    twitter: { card: "summary_large_image", title, description, images: [ogImage] },
+    twitter: { card: "summary_large_image", title: resolvedTitle, description, images: [ogImage] },
   };
 }
 
@@ -141,7 +145,9 @@ export default async function PrefRankingPage(props: { params: Promise<Params> }
   const ranked = rankBy(def, munis);
   if (ranked.length === 0) notFound();
   const prefName = pref.nameJa;
+  const targetedCopy = targetedPrefRankingCopy(def, pref.slug, ranked);
   const searchCopy = populationSearchCopy({ metric: def.slug, pref: pref.slug, top: ranked[0], count: ranked.length, shown: ranked.length });
+  const answer = ranked[0] ? await prefRankingAnswer(def.slug, pref.slug, ranked[0]) : null;
   const isList = Boolean(def.membershipList);
   const compareAttribution = rankingCompareAttribution(def.slug, pref.slug);
   const trackCompareCta = compareAttribution !== null;
@@ -223,10 +229,15 @@ export default async function PrefRankingPage(props: { params: Promise<Params> }
 
       <header className="rk-hero rk-hero-compact">
         <span className="rk-eyebrow"><Database size={14} aria-hidden="true" />都道府県別ランキング</span>
-        <RankingTitle title={searchCopy?.title ?? `${prefName}の${def.title}`} />
-        <p className="rk-lead rk-scope-lead">
-          {def.lead.replace("全国の", `${prefName}の`)}
+        <RankingTitle title={targetedCopy?.title ?? searchCopy?.title ?? `${prefName}の${def.title}`} />
+        <p className={answer || targetedCopy ? "rk-lead" : "rk-lead rk-scope-lead"}>
+          {answer?.text ?? targetedCopy?.lead ?? def.lead.replace("全国の", `${prefName}の`)}
         </p>
+        {answer && (
+          <div className="rk-hero-actions">
+            <Link href={answer.href} className="rk-action rk-action-ghost">{answer.label}</Link>
+          </div>
+        )}
         <ul className="rk-hero-meta">
           <li className="rk-meta-pill">
             <Trophy size={13} aria-hidden="true" />

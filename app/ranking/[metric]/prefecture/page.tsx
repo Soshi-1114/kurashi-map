@@ -19,6 +19,8 @@ import {
   Trophy, BarChart3, Database, ArrowLeft, Map as MapIcon, ShieldCheck, Info, Compass,
 } from "lucide-react";
 import { listAllAcrossPrefs } from "@/lib/metrics";
+import { hasAgeData } from "@/lib/ageStats";
+import { formatAsOfJa } from "@/lib/format";
 import { getRankingBySlug } from "@/lib/rankings";
 import { PREF_RANKINGS, getPrefRankingBySlug, getPrefRankingRows } from "@/lib/prefRankings";
 import { SITE, absoluteUrl } from "@/lib/site";
@@ -45,9 +47,16 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   // 「1位は◯◯」を title に先出しする（2026-08 の GSC 分析で、答えを先に出す title が
   // 質問型クエリの CTR に効くと判明したのと同じ方針）。
   const answer = top ? `｜1位は${top.prefName}` : "";
-  const title = `${def.seoTitle ?? def.title}${answer}｜${SITE.name}`;
+  const ageSample = def.slug === "aging-high"
+    ? (await listAllAcrossPrefs()).find((m) => hasAgeData(m.ageStats))
+    : null;
+  const ageDate = ageSample?.ageStats?.asOf ? formatAsOfJa(ageSample.ageStats.asOf) : null;
+  const ageScope = ageDate ? `全${rows.length}都道府県（${ageDate}・住民基本台帳）` : null;
+  const title = ageScope
+    ? `${def.title}｜${ageScope}｜${SITE.name}`
+    : `${def.seoTitle ?? def.title}${answer}｜${SITE.name}`;
   const description = top
-    ? `${def.title}。1位は${top.prefName}（${def.display(top.value)}）、最下位は${rows[rows.length - 1].prefName}（${def.display(rows[rows.length - 1].value)}）。${def.method}`
+    ? `${def.title}。${ageScope ? `${ageScope}。` : ""}1位は${top.prefName}（${def.display(top.value)}）、最下位は${rows[rows.length - 1].prefName}（${def.display(rows[rows.length - 1].value)}）。${def.method}`
     : def.lead;
   const url = absoluteUrl(`/ranking/${def.slug}/prefecture`);
   return {

@@ -204,6 +204,7 @@ export default async function AreaPage(props: { params: Promise<Params> }) {
   const m = await getMunicipalityIn(params.pref, params.city);
   if (!m) notFound();
 
+  const showPopulationAnswer = (m.code === "13209" || m.code === "27227") && m.population > 0;
   const all = await listAll(m.pref);
   // 同じ階層（市区町村なら市区町村、区なら区）の中から類似自治体を選ぶ
   const peers = all.filter((x) => (x.level ?? "muni") === (m.level ?? "muni"));
@@ -479,11 +480,19 @@ export default async function AreaPage(props: { params: Promise<Params> }) {
             {heading}
             <span className="ad-title-sub">の住みやすさ</span>
           </h1>
-          <p className="ad-lead">{buildSummary(m)}</p>
+          <p className="ad-lead">
+            {showPopulationAnswer && <>{heading}の人口は<strong>{m.population.toLocaleString("ja-JP")}人</strong>です（{POPULATION_FRESHNESS}確定値）。</>}
+            {buildSummary(m)}
+          </p>
           {isHazardEvaluated(m.hazard.source) && m.hazard.hasFloodRisk && (
             <p className="ad-hero-hazard-note">浸水深は市内で確認された最大区分です。市内全域や特定地点の危険度を示すものではありません。</p>
           )}
           <div className="ad-hero-actions">
+            {showPopulationAnswer && (
+              <Link href={`/ranking/population-most/${m.pref}`} className="ad-share-hero">
+                <BarChart3 size={16} aria-hidden="true" />{prefName}の人口ランキング
+              </Link>
+            )}
             <CompareCandidateButton code={m.code} name={heading} pref={prefName} source="area_detail" />
             <ShareButton
               className="ad-share-hero"
