@@ -1,5 +1,7 @@
 import RankingScopeHeader from "@/components/ranking/RankingScopeHeader";
 import RankingExplorer from "@/components/ranking/RankingExplorer";
+import RankingScopeLink from "@/components/ranking/RankingScopeLink";
+import { nationalRentRankingLead } from "@/lib/rankingLandingCopy";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import "../../league.css";
 import Link from "@/components/SiteLink";
@@ -44,7 +46,7 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   const params = await props.params;
   const def = getRankingBySlug(params.metric);
   if (!def) return { title: "見つかりません | KurashiMap" };
-  const top = await rankedFor(def, ["population-most", "population-density"].includes(def.slug) ? undefined : 1);
+  const top = await rankedFor(def, ["population-most", "population-density", "rent-cheap"].includes(def.slug) ? undefined : 1);
   const top1 = top[0] ? `${prefNameOf(top[0].pref)}${top[0].displayName ?? top[0].name}` : "—";
   const freshness = def.freshnessLabel?.(top[0] ?? null) ?? null;
   // 「｜日本一は{1位}」のような答えフレーズは 1位が実在するときだけ title 末尾に足す。
@@ -53,7 +55,7 @@ export async function generateMetadata(props: { params: Promise<Params> }): Prom
   const title = `${searchCopy?.title ?? `${def.seoTitle ?? def.title}${answer}`}${freshness ? `【${freshness}】` : "【全国】"}｜${SITE.name}`;
   // description 末尾にデータの基準年度を追記（文中に同じ年が既出ならスキップ）。
   const description = appendFreshness(
-    searchCopy?.description ?? (def.metaDescription ? def.metaDescription(top[0] ?? null) : def.description.replace("{top1}", top1)),
+    nationalRentRankingLead(def, top, Math.min(TOP_TABLE, top.length)) ?? searchCopy?.description ?? (def.metaDescription ? def.metaDescription(top[0] ?? null) : def.description.replace("{top1}", top1)),
     freshness,
   );
   const url = absoluteUrl(`/ranking/${def.slug}`);
@@ -88,6 +90,12 @@ export default async function RankingPage(props: { params: Promise<Params> }) {
   const ranked = fullRanked.slice(0, TOP_TABLE);
   if (ranked.length === 0) notFound();
   const searchCopy = def.slug === "population-density" ? populationDensitySearchCopy(ranked[0], fullRanked.length) : populationSearchCopy({ metric: def.slug, top: ranked[0], count: fullRanked.length, shown: ranked.length });
+  const rentLead = nationalRentRankingLead(def, fullRanked, ranked.length);
+  const isDensity = def.slug === "population-density";
+  const scopePrefMetric = def.slug === "foreign-ratio-low" ? "foreign-ratio-high" : def.slug;
+  const scopePrefLabel = isDensity ? "都道府県の人口密度を見る"
+    : def.slug === "vacancy-high" ? "都道府県の空き家率を見る"
+      : def.slug === "foreign-ratio-low" ? "都道府県の外国人住民比率を見る" : null;
   // membershipList 型（例: 待機児童ゼロ）は「条件に該当する自治体の一覧」で、並び順は
   // 人口など別の指標。順位・メダル・「N位」表記を出すと意味を誤読するため見せ方を変える。
   const isList = def.membershipList === true;
@@ -160,7 +168,8 @@ export default async function RankingPage(props: { params: Promise<Params> }) {
         <span className="rk-eyebrow"><Database size={14} aria-hidden="true" />市区町村ランキング</span>
         <RankingScopeHeader
           title={searchCopy?.title ?? def.title}
-          lead={def.slug === "population-density" ? searchCopy?.lead ?? def.lead : def.lead}
+          lead={rentLead ?? (isDensity ? searchCopy?.lead ?? def.lead : def.lead)}
+          showLeadOnMobile={rentLead !== null}
         />
         <ul className="rk-hero-meta">
           <li className="rk-meta-pill">
@@ -177,8 +186,23 @@ export default async function RankingPage(props: { params: Promise<Params> }) {
         {def.note && (
           <p className="rk-lead rk-lead--note">{def.note}</p>
         )}
-
-
+        {scopePrefLabel && (
+          <nav className="rk-hero-actions" aria-label="集計単位・並び順を変える">
+            <RankingScopeLink metric={def.slug} href={`/ranking/${scopePrefMetric}/prefecture`} target="prefecture">
+              {scopePrefLabel}
+            </RankingScopeLink>
+            {isDensity && (
+              <RankingScopeLink metric={def.slug} href="/ranking/population-density-low" target="municipality_low">
+                人口密度が低い市区町村を見る
+              </RankingScopeLink>
+            )}
+          </nav>
+        )}
+        {rentLead && prefsWithData.length > 0 && (
+          <div className="rk-hero-actions">
+            <Link href="#rent-by-prefecture" className="rk-action rk-action-ghost">都道府県から家賃ランキングを探す</Link>
+          </div>
+        )}
       </header>
 
       <RankingExplorer
@@ -204,7 +228,7 @@ export default async function RankingPage(props: { params: Promise<Params> }) {
           </Link>
           {/* 都道府県版がある指標だけ、47都道府県を並べたページへ送る
               （「都道府県 空き家 ランキング」等、県単位で比べたい検索意図の受け皿）。 */}
-          {hasPrefRanking(def.slug) && (
+          {!scopePrefLabel && hasPrefRanking(def.slug) && (
             <Link href={`/ranking/${def.slug}/prefecture`} className="rk-action rk-action-ghost">
               <MapPin size={15} aria-hidden="true" />都道府県別で見る
             </Link>
@@ -222,7 +246,7 @@ export default async function RankingPage(props: { params: Promise<Params> }) {
       {topFurusato && top1 && <FurusatoLink link={topFurusato} municipalityCode={top1.code} targetName={top1.name} placement="ranking-top" />}
 
       {prefsWithData.length > 0 && (
-        <section className="rk-section">
+        <section className="rk-section" id={rentLead ? "rent-by-prefecture" : undefined}>
           <div className="rk-section-head">
             <span className="rk-section-icon"><MapPin size={20} aria-hidden="true" /></span>
             <div className="rk-section-heading">

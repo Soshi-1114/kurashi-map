@@ -10,7 +10,7 @@ import type { MuniSearchItem } from "@/lib/useMuniCombobox";
 import { GENERAL_MAP, MAP_HUBS, shindanHref } from "@/lib/siteNav";
 import { SITE, absoluteUrl } from "@/lib/site";
 
-const HOME_TITLE = "市区町村の住みやすさを地図で比較｜家賃・地価・子育て・災害リスク｜KurashiMap";
+const HOME_TITLE = `${SITE.name}｜市区町村の住みやすさを地図で比較`;
 const HOME_DESC =
   "全国1,918エリア（市区町村と政令指定都市の行政区）の家賃相場・地価・人口・待機児童・災害リスク・外国人住民比率を地図で横断比較できる無料サービス。欠損は独自推計で補わず、将来人口には公的推計を明示します。";
 
