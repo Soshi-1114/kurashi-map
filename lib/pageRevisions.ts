@@ -1,4 +1,6 @@
-/** Verified production publication dates for materially changed pages only. */
+import { PREFS } from "./prefs";
+
+/** Verified production publication dates for new or materially changed pages. */
 export type PageRevision = {
   scope: { paths: readonly string[] } | { template: "municipality" | "prefectureHub" | "mapHub" | "nationalRanking" | "prefRanking" | "prefectureRanking" };
   publishedAt: string; // UTC YYYY-MM-DD
@@ -8,6 +10,20 @@ export type PageRevision = {
 // Add entries after the production deployment and the affected URLs are verified.
 // Statistic asOf, commit time and build time are not page publication dates.
 export const PAGE_REVISIONS: readonly PageRevision[] = [
+  {
+    scope: {
+      paths: [
+        ...["area-largest", "area-smallest", "young-population-share"].flatMap((metric) => [
+          `/ranking/${metric}`,
+          ...PREFS.map(({ slug }) => `/ranking/${metric}/${slug}`),
+        ]),
+        "/ranking/designated-city-rent",
+        "/ranking/designated-city-population-growth",
+      ],
+    },
+    publishedAt: "2026-12-07",
+    evidence: "dpl_3rcrGZV8dbxuR4582o3LkryBA9GP / PR #288 / 全国・都道府県別ランキングの初回公開",
+  },
   {
     scope: {
       paths: [
