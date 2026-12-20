@@ -1,11 +1,11 @@
 import { formatAsOfJa } from "./format";
 import { getPrefRankingBySlug, getPrefRankingRows } from "./prefRankings";
-import { medianOf, POPULATION_ASOF, POPULATION_FRESHNESS, type RankingDef } from "./rankings";
+import { landPriceSurveyLabel, medianOf, POPULATION_ASOF, POPULATION_FRESHNESS, type RankingDef } from "./rankings";
 import { prefNameOf } from "./site";
 import type { Municipality } from "./types";
 
 const populationScopePrefs = new Set(["osaka", "okayama"]);
-const populationTotalPrefs = new Set(["chiba", "hyogo", "saitama"]);
+const populationTotalPrefs = new Set(["chiba", "hyogo", "saitama", "shimane"]);
 const rentPrefs = new Set(["ibaraki", "miyagi", "ehime"]);
 const fiscalPrefs = new Set(["kanagawa", "saitama", "hyogo"]);
 
@@ -18,6 +18,17 @@ export function targetedPrefRankingCopy(def: RankingDef, pref: string, ranked: M
     const leaders = ranked.slice(0, 3).map((m) => m.displayName ?? m.name).join("、");
     const title = `${name}の市町村別人口ランキング｜全${ranked.length}市町村`;
     const lead = `${name}の全${ranked.length}市町村を、${POPULATION_FRESHNESS}の確定人口で比較します。上位は${leaders}です。政令指定都市の行政区は市全体に含めています。`;
+    return { title, lead, description: lead };
+  }
+  if (def.slug === "population-most" && pref === "shizuoka") {
+    const title = `${name}の市町別人口ランキング（人口が多い順）`;
+    const lead = `${name}の全${ranked.length}市町を、${POPULATION_FRESHNESS}の確定人口で比較します。1位は${topName}（${def.display(top)}）です。政令指定都市は市全体を1件として掲載しています。`;
+    return { title, lead, description: lead };
+  }
+  if (def.slug === "land-price-high" && pref === "miyagi") {
+    const surveys = [...new Set(ranked.map(({ landPrice }) => landPriceSurveyLabel(landPrice.source, landPrice.asOf)))];
+    const title = `${name}の住宅地の地価ランキング（高い順）`;
+    const lead = `${surveys.join("・")}をもとに、${name}の${ranked.length}市町村の住宅地の地価を比較します。1位は${topName}（${def.display(top)}）、市町村別の地価の中央値は${def.display(medianOf(ranked))}です。`;
     return { title, lead, description: lead };
   }
   if (def.slug === "rent-cheap" && rentPrefs.has(pref)) {
@@ -33,8 +44,17 @@ export function targetedPrefRankingCopy(def: RankingDef, pref: string, ranked: M
   return null;
 }
 
-/** 都道府県別の順位表と同じ定義・データから冒頭の回答を作る。 */
+/** 順位表と同じデータから、検索語に対応する冒頭の回答と導線を作る。 */
 export async function prefRankingAnswer(metric: string, pref: string, top: Municipality) {
+  const topName = top.displayName ?? top.name;
+  const topPopulation = top.population.toLocaleString("ja-JP");
+  if (metric === "population-most" && pref === "tottori") {
+    return {
+      text: `県内で人口が最も多いのは${topName}で、${topPopulation}人です（${POPULATION_FRESHNESS}確定値）。下の表で県内の市町村を人口順に比較できます。`,
+      href: `/area/${top.pref}/${top.code}`,
+      label: `${topName}の人口・地域データを見る`,
+    };
+  }
   const population = metric === "population-most" && populationTotalPrefs.has(pref);
   const aging = metric === "aging-high" && pref === "tokyo";
   if (!population && !aging) return null;
@@ -47,8 +67,9 @@ export async function prefRankingAnswer(metric: string, pref: string, top: Munic
   const href = `/ranking/${metric}/prefecture`;
   const value = def.display(row.value);
   if (population) {
+    const scope = pref === "shimane" ? `県内${row.total}市町村のうち、` : "市町村別では";
     return {
-      text: `${row.prefName}全体の人口は${value}です（${POPULATION_ASOF}年10月1日、国勢調査確定値）。市町村別では${top.displayName ?? top.name}が最多で、${top.population.toLocaleString("ja-JP")}人です。`,
+      text: `${row.prefName}全体の人口は${value}です（${POPULATION_ASOF}年10月1日、国勢調査確定値）。${scope}${topName}が最多で、${topPopulation}人です。`,
       href,
       label: "都道府県別の人口順位を見る",
     };

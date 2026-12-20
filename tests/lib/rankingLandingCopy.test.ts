@@ -38,6 +38,32 @@ describe("GSCの検索意図に対応したランキングの案内", () => {
     expect(targetedPrefRankingCopy(def, "chiba", ranked)).toBeNull();
   });
 
+  it("宮城県の地価は出典・対象数・1位・中央値を冒頭に示す", async () => {
+    const def = getRankingBySlug("land-price-high")!;
+    const ranked = rankBy(def, await listMunicipalities("miyagi"));
+    const copy = targetedPrefRankingCopy(def, "miyagi", ranked);
+    expect(copy?.lead).toContain("2026年地価公示・2026年地価調査");
+    expect(copy?.lead).toContain("35市町村");
+    expect(copy?.lead).toContain("仙台市（327,777円/㎡）");
+    expect(copy?.lead).toContain("中央値は24,261円/㎡");
+    expect(targetedPrefRankingCopy(def, "aichi", ranked)).toBeNull();
+  });
+
+  it("静岡県・鳥取県・島根県の人口検索に同じ国勢調査の値で答える", async () => {
+    const def = getRankingBySlug("population-most")!;
+    const shizuoka = rankBy(def, await listMunicipalities("shizuoka"));
+    const tottori = rankBy(def, await listMunicipalities("tottori"));
+    const shimane = rankBy(def, await listMunicipalities("shimane"));
+    expect(targetedPrefRankingCopy(def, "shizuoka", shizuoka)?.lead).toContain("全35市町");
+    expect(targetedPrefRankingCopy(def, "shizuoka", shizuoka)?.lead).toContain("浜松市（765,254人）");
+    const tottoriAnswer = await prefRankingAnswer(def.slug, "tottori", tottori[0]);
+    expect(tottoriAnswer).toMatchObject({ href: "/area/tottori/31201" });
+    expect(tottoriAnswer?.text).toContain("鳥取市で、179,243人");
+    const shimaneAnswer = await prefRankingAnswer(def.slug, "shimane", shimane[0]);
+    expect(shimaneAnswer?.text).toContain("島根県全体の人口は628,887人");
+    expect(shimaneAnswer?.text).toContain("県内19市町村のうち、松江市が最多で、193,397人");
+  });
+
   it("全国の家賃は順位表の掲載数と検索対象数を分ける", () => {
     const def = getRankingBySlug("rent-cheap")!;
     const ranked = [muni({ pref: "ibaraki", name: "大子町" }), muni({ name: "城里町" })];
