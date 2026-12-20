@@ -64,6 +64,20 @@ export const PAGE_REVISIONS: readonly PageRevision[] = [
     publishedAt: "2026-12-20",
     evidence: "dpl_BLQPULqrKxg1MnC3L65kEdp3B1RD / PR #292 / Datasetの説明文",
   },
+  {
+    scope: {
+      paths: [
+        "/area/ehime/38201",
+        "/area/hiroshima/34207",
+        "/ranking/land-price-high/miyagi",
+        "/ranking/population-most/shimane",
+        "/ranking/population-most/shizuoka",
+        "/ranking/population-most/tottori",
+      ],
+    },
+    publishedAt: "2026-12-20",
+    evidence: "dpl_9Y91yRtZH5oHsaADPL13JyuJdi2N / PR #294 / 地価と人口の本文・導線",
+  },
 ];
 
 const TEMPLATES = {
