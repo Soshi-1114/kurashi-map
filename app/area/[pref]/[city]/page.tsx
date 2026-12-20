@@ -31,7 +31,7 @@ import { getMunicipalityIn, listAll, listAllAcrossPrefs } from "@/lib/metrics";
 import { buildSummary } from "@/lib/summary";
 import { findRelatedByRent, findSimilar, findClosePopulationInPref } from "@/lib/related";
 import {
-  RANKINGS, formatAsOfJa, POPULATION_FRESHNESS, POPULATION_ASOF,
+  RANKINGS, formatAsOfJa, POPULATION_FRESHNESS, POPULATION_ASOF, CENSUS_PERIOD,
   housingSurveyLabel, landPriceSurveyLabel, freshnessPrefix,
 } from "@/lib/rankings";
 import { mapHrefForCode } from "@/lib/mapDeepLink";
@@ -86,7 +86,7 @@ import {
   NoData,
   SourceLine,
 } from "@/components/area/cards";
-import { compactYen, compactPopulation } from "@/lib/format";
+import { compactYen, compactPopulation, signedPct } from "@/lib/format";
 import { SupportBanner } from "@/components/area/SupportBanner";
 import { FurusatoLink } from "@/components/monetization/FurusatoLink";
 import { DenkiTeaser } from "@/components/area/DenkiTeaser";
@@ -204,7 +204,9 @@ export default async function AreaPage(props: { params: Promise<Params> }) {
   const m = await getMunicipalityIn(params.pref, params.city);
   if (!m) notFound();
 
-  const showPopulationAnswer = (m.code === "13209" || m.code === "27227") && m.population > 0;
+  const showPopulationChange = m.code === "38201" || m.code === "34207";
+  const showPopulationAnswer = (showPopulationChange || m.code === "13209" || m.code === "27227") && m.population > 0;
+  const populationChange = m.populationChangeRate;
   const all = await listAll(m.pref);
   // 同じ階層（市区町村なら市区町村、区なら区）の中から類似自治体を選ぶ
   const peers = all.filter((x) => (x.level ?? "muni") === (m.level ?? "muni"));
@@ -482,6 +484,9 @@ export default async function AreaPage(props: { params: Promise<Params> }) {
           </h1>
           <p className="ad-lead">
             {showPopulationAnswer && <>{heading}の人口は<strong>{m.population.toLocaleString("ja-JP")}人</strong>です（{POPULATION_FRESHNESS}確定値）。</>}
+            {showPopulationAnswer && showPopulationChange && populationChange != null && Number.isFinite(populationChange) && (
+              <>人口増減率は{signedPct(populationChange)}%です（{CENSUS_PERIOD}）。</>
+            )}
             {buildSummary(m)}
           </p>
           {isHazardEvaluated(m.hazard.source) && m.hazard.hasFloodRisk && (

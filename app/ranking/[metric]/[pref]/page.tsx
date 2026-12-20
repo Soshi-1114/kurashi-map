@@ -276,7 +276,7 @@ export default async function PrefRankingPage(props: { params: Promise<Params> }
         )}</> : undefined}
       />
 
-      {searchCopy && ["yamaguchi", "shimane"].includes(pref.slug) && (
+      {searchCopy && (pref.slug === "yamaguchi" || (pref.slug === "shimane" && !answer)) && (
         <section className="rk-section" aria-label="人口ランキングの集計範囲">
           <h2 className="rk-h2">人口ランキングの集計範囲</h2>
           <p className="rk-section-sub">{searchCopy.lead}</p>

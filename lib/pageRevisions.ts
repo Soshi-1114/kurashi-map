@@ -1,4 +1,6 @@
-/** Verified production publication dates for materially changed pages only. */
+import { PREFS } from "./prefs";
+
+/** Verified production publication dates for new or materially changed pages. */
 export type PageRevision = {
   scope: { paths: readonly string[] } | { template: "municipality" | "prefectureHub" | "mapHub" | "nationalRanking" | "prefRanking" | "prefectureRanking" };
   publishedAt: string; // UTC YYYY-MM-DD
@@ -7,7 +9,62 @@ export type PageRevision = {
 
 // Add entries after the production deployment and the affected URLs are verified.
 // Statistic asOf, commit time and build time are not page publication dates.
-export const PAGE_REVISIONS: readonly PageRevision[] = [];
+export const PAGE_REVISIONS: readonly PageRevision[] = [
+  {
+    scope: {
+      paths: [
+        ...["area-largest", "area-smallest", "young-population-share"].flatMap((metric) => [
+          `/ranking/${metric}`,
+          ...PREFS.map(({ slug }) => `/ranking/${metric}/${slug}`),
+        ]),
+        "/ranking/designated-city-rent",
+        "/ranking/designated-city-population-growth",
+      ],
+    },
+    publishedAt: "2026-12-07",
+    evidence: "dpl_3rcrGZV8dbxuR4582o3LkryBA9GP / PR #288 / 全国・都道府県別ランキングの初回公開",
+  },
+  {
+    scope: {
+      paths: [
+        "/",
+        "/area/osaka/27227",
+        "/area/tokyo/13209",
+        "/ranking/aging-high/prefecture",
+        "/ranking/aging-high/tokyo",
+        "/ranking/fiscal-strong/hyogo",
+        "/ranking/fiscal-strong/kanagawa",
+        "/ranking/fiscal-strong/saitama",
+        "/ranking/foreign-ratio-low",
+        "/ranking/population-density",
+        "/ranking/population-most/chiba",
+        "/ranking/population-most/hyogo",
+        "/ranking/population-most/okayama",
+        "/ranking/population-most/osaka",
+        "/ranking/population-most/saitama",
+        "/ranking/rent-cheap",
+        "/ranking/rent-cheap/ehime",
+        "/ranking/rent-cheap/ibaraki",
+        "/ranking/rent-cheap/miyagi",
+        "/ranking/vacancy-high",
+      ],
+    },
+    publishedAt: "2026-12-14",
+    evidence: "dpl_2WkM3VXh7XwTnYY3dmXR3vEHs4xz / PR #291 / 検索意図に合わせた説明と導線",
+  },
+  {
+    scope: {
+      paths: [
+        "/ranking/foreign-resident-growth",
+        "/ranking/foreign-resident-growth-rate",
+        "/ranking/foreign-student-elementary-ratio",
+        "/ranking/foreign-student-junior-ratio",
+      ],
+    },
+    publishedAt: "2026-12-20",
+    evidence: "dpl_BLQPULqrKxg1MnC3L65kEdp3B1RD / PR #292 / Datasetの説明文",
+  },
+];
 
 const TEMPLATES = {
   municipality: /^\/area\/[^/]+\/\d{5}$/,
