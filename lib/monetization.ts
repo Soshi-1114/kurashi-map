@@ -28,30 +28,17 @@ export function supportUrl(): string | null {
 }
 
 /**
- * 電気プラン（/denki）のアフィリエイトリンク設定。
- *
- * NEXT_PUBLIC_* はビルド時の静的置換なので process.env[動的キー] は使えない。
- * 提携する会社を増やすときは data/denki-plans.json に offer を足すのと併せて
- * ここに 1 行追加する（どのみち JSON 編集＝デプロイが必要なので追加摩擦はない）。
- */
-function denkiAffLinks(): Record<string, string | undefined> {
-  return {
-    "tokyu-b": process.env.NEXT_PUBLIC_DENKI_AFF_TOKYU,
-  };
-}
-
-/**
  * 電気プランの外部リンク URL を返す。
- * - env にアフィリエイトリンクがあればそれを使う（ASP 計測を壊さないよう UTM は付けない）
+ * - 提携リンクが設定されていればそれを使う（ASP 計測を壊さないよう UTM は付けない）
  * - なければ公式サイトへの素リンク + UTM（導線を非表示にせず、ツールとしての有用性を保つ）
  * - AT のリンクなら imp 計測ピクセル（sp/rr）を対で返す（kasai/furusato と同じ契約）
  *
- * @param links テスト用の注入口（既定は env 由来の denkiAffLinks()）
+ * @param links offerId ごとの提携リンク（現在の既定値は空）
  */
 export function denkiOfferUrl(
   offerId: string,
   officialUrl: string,
-  links: Record<string, string | undefined> = denkiAffLinks(),
+  links: Record<string, string | undefined> = {},
 ): { url: string; isAffiliate: boolean; impressionPixel: string | null } {
   const aff = links[offerId]?.trim();
   if (aff) return { url: aff, isAffiliate: true, impressionPixel: atImpressionPixel(aff) };
