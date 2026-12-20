@@ -16,7 +16,17 @@ for (const slug of slugs) {
   assert.equal(tables.reduce((n, t) => n + (t[1].match(/<tr\b/g) ?? []).length, 0), slug.includes('student') ? 47 : 100);
   assert.ok(html.includes('公的データの出典・定義'));
   assert.ok(html.includes('https://www.e-stat.go.jp/'));
-  assert.ok(html.includes('application/ld+json'));
+  const datasets = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+    .flatMap(([, json]) => {
+      const node = JSON.parse(json);
+      return node['@graph'] ?? [node];
+    })
+    .filter(node => node['@type'] === 'Dataset');
+  assert.equal(datasets.length, 1, `${path}: one Dataset`);
+  assert.equal(typeof datasets[0].description, 'string', `${path}: Dataset description`);
+  const descriptionLength = Array.from(datasets[0].description).length;
+  assert.ok(descriptionLength >= 50 && descriptionLength <= 5000,
+    `${path}: Dataset description length ${descriptionLength} must be between 50 and 5000`);
   assert.ok(html.includes('/map/foreign-resident-issues?tab='));
   const ads = (html.match(/data-ad-placement="ranking"/g) ?? []).length;
   assert.ok(ads <= 1, 'at most one ad');
