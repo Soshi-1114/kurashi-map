@@ -15,6 +15,7 @@ const KEYS = [
   "NEXT_PUBLIC_FURUSATO_AFF_URL",
   "NEXT_PUBLIC_KASAI_HOKEN_URL",
   "NEXT_PUBLIC_KASAI_HOKEN_PIXEL",
+  "NEXT_PUBLIC_DENKI_AFF_TOKYU",
 ] as const;
 afterEach(() => {
   for (const k of KEYS) delete process.env[k];
@@ -122,6 +123,14 @@ describe("furusatoLink destKind（ランキング等の自治体に紐付かな�
 });
 
 describe("denkiOfferUrl", () => {
+  it("終了した東急でんきの広告設定が残っていても公式リンクを返す", () => {
+    process.env.NEXT_PUBLIC_DENKI_AFF_TOKYU = "https://h.accesstrade.net/sp/cc?rk=example";
+    expect(denkiOfferUrl("tokyu-b", "https://www.tokyu-ps.co.jp/home/denkigas/plan/")).toEqual({
+      url: "https://www.tokyu-ps.co.jp/home/denkigas/plan/?utm_source=kurashimap&utm_medium=referral&utm_campaign=denki",
+      isAffiliate: false,
+      impressionPixel: null,
+    });
+  });
   it("提携リンク未設定なら公式サイトへの素リンク + UTM", () => {
     const { url, isAffiliate } = denkiOfferUrl("unknown-offer", "https://example.com/plan");
     expect(isAffiliate).toBe(false);
@@ -146,8 +155,8 @@ describe("denkiOfferUrl", () => {
     expect(isAffiliate).toBe(false);
   });
   it("AT の提携リンクなら imp 計測ピクセル（sp/rr）を対で返す", () => {
-    const { impressionPixel } = denkiOfferUrl("tokyu-b", "https://example.com/plan", {
-      "tokyu-b": "https://h.accesstrade.net/sp/cc?rk=01abc",
+    const { impressionPixel } = denkiOfferUrl("looop", "https://example.com/plan", {
+      looop: "https://h.accesstrade.net/sp/cc?rk=01abc",
     });
     expect(impressionPixel).toBe("https://h.accesstrade.net/sp/rr?rk=01abc");
   });
