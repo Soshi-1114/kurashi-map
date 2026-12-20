@@ -26,6 +26,9 @@ export default async function ForeignRankingPage({ def }: { def: ForeignRankingD
   const { year, rows, eligibleCount, sources } = buildForeignRanking(await loadForeignIssuesData(), def);
   const resident = def.theme === 'residents';
   const period = resident ? `${year - 1}年1月1日 → ${year}年1月1日` : `${year}年5月1日現在`;
+  const datasetDescription = def.description + (resident
+    ? `集計期間は${period}です。`
+    : `${period}の在籍総数と外国籍の在籍人数を掲載しています。`);
   const top = rows.find(r => r.rank === 1);
   const indexRows = rows.filter(r => r.value !== null).slice(0, resident ? 100 : 47);
   const defaultMap = top?.mapHref ?? '/map/foreign-resident-issues';
@@ -38,7 +41,7 @@ export default async function ForeignRankingPage({ def }: { def: ForeignRankingD
     ] },
     { '@type': 'ItemList', name: def.title, numberOfItems: indexRows.length,
       itemListElement: indexRows.map((r, i) => ({ '@type': 'ListItem', position: i + 1, name: `${resident ? r.prefName : ''}${r.name}`, url: absoluteUrl(r.mapHref) })) },
-    { '@type': 'Dataset', name: `${def.title}（${year}年）`, description: def.description, url: absoluteUrl(path),
+    { '@type': 'Dataset', name: `${def.title}（${year}年）`, description: datasetDescription, url: absoluteUrl(path),
       temporalCoverage: resident ? `${year - 1}-01-01/${year}-01-01` : `${year}-05-01`, spatialCoverage: '日本',
       creator: { '@type': 'Organization', name: SITE.name }, citation: sources.map(s => s.sourceUrl),
       license: 'https://www.e-stat.go.jp/terms-of-use', isAccessibleForFree: true },
