@@ -249,7 +249,7 @@
     "hazard": {
       "hasFloodRisk": true,
       "hasLandslideRisk": true,
-      "floodLevel": 5,
+      "floodLevel": 6,
       "landslideLevel": 2,
       "tsunamiLevel": 7,
       "tsunamiDepth": "10m以上",
@@ -257,7 +257,7 @@
       "stormSurgeDepth": "",
       "liquefactionLevel": 1,
       "liquefactionLabel": "非常に液状化しやすい",
-      "note": "浸水想定 最大10〜20m（鼠ヶ関川・庄内小国川） / 土砂災害特別警戒区域（地すべり・急傾斜地） / 津波浸水想定 最大10m以上 / 液状化: 非常に液状化しやすい",
+      "note": "浸水想定 最大20m〜（鼠ヶ関川・庄内小国川・赤川） / 土砂災害特別警戒区域（地すべり・急傾斜地） / 津波浸水想定 最大10m以上 / 液状化: 非常に液状化しやすい",
       "source": "国土数値情報（reinfolib XKT025/026/027/028/029）",
       "asOf": "2024"
     },
@@ -909,7 +909,7 @@
     "hazard": {
       "hasFloodRisk": true,
       "hasLandslideRisk": true,
-      "floodLevel": 4,
+      "floodLevel": 5,
       "landslideLevel": 2,
       "tsunamiLevel": 0,
       "tsunamiDepth": "",
@@ -917,7 +917,7 @@
       "stormSurgeDepth": "",
       "liquefactionLevel": 2,
       "liquefactionLabel": "液状化しやすい",
-      "note": "浸水想定 最大5〜10m（置賜野川） / 土砂災害特別警戒区域（土石流） / 液状化: 液状化しやすい",
+      "note": "浸水想定 最大10〜20m（置賜野川） / 土砂災害特別警戒区域（土石流） / 液状化: 液状化しやすい",
       "source": "国土数値情報（reinfolib XKT025/026/027/028/029）",
       "asOf": "2024"
     },
@@ -2787,7 +2787,7 @@
       "stormSurgeDepth": "",
       "liquefactionLevel": 3,
       "liquefactionLabel": "やや液状化しやすい",
-      "note": "浸水想定 最大5〜10m（最上川） / 土砂災害特別警戒区域（急傾斜地） / 液状化: やや液状化しやすい",
+      "note": "浸水想定 最大5〜10m（羽根沢川） / 土砂災害特別警戒区域（急傾斜地） / 液状化: やや液状化しやすい",
       "source": "国土数値情報（reinfolib XKT025/026/027/028/029）",
       "asOf": "2024"
     },
@@ -3439,7 +3439,7 @@
     "hazard": {
       "hasFloodRisk": true,
       "hasLandslideRisk": true,
-      "floodLevel": 4,
+      "floodLevel": 5,
       "landslideLevel": 2,
       "tsunamiLevel": 0,
       "tsunamiDepth": "",
@@ -3447,7 +3447,7 @@
       "stormSurgeDepth": "",
       "liquefactionLevel": 3,
       "liquefactionLabel": "やや液状化しやすい",
-      "note": "浸水想定 最大5〜10m（置賜白川） / 土砂災害特別警戒区域（土石流） / 液状化: やや液状化しやすい",
+      "note": "浸水想定 最大10〜20m（置賜白川） / 土砂災害特別警戒区域（土石流） / 液状化: やや液状化しやすい",
       "source": "国土数値情報（reinfolib XKT025/026/027/028/029）",
       "asOf": "2024"
     },
