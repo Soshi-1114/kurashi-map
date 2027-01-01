@@ -257,7 +257,7 @@
       "stormSurgeDepth": "",
       "liquefactionLevel": 1,
       "liquefactionLabel": "非常に液状化しやすい",
-      "note": "土砂災害特別警戒区域（土石流） / 津波浸水想定 最大3m以上 ～ 4m未満 / 液状化: 非常に液状化しやすい",
+      "note": "土砂災害特別警戒区域（急傾斜地） / 津波浸水想定 最大3m以上 ～ 4m未満 / 液状化: 非常に液状化しやすい",
       "source": "国土数値情報（reinfolib XKT025/026/027/028/029）",
       "asOf": "2024"
     },
@@ -697,7 +697,7 @@
       "stormSurgeDepth": "",
       "liquefactionLevel": 3,
       "liquefactionLabel": "やや液状化しやすい",
-      "note": "浸水想定 最大5〜10m（芦田川） / 土砂災害特別警戒区域（土石流） / 液状化: やや液状化しやすい",
+      "note": "浸水想定 最大5〜10m（芦田川） / 土砂災害特別警戒区域（急傾斜地） / 液状化: やや液状化しやすい",
       "source": "国土数値情報（reinfolib XKT025/026/027/028/029）",
       "asOf": "2024"
     },
@@ -1797,7 +1797,7 @@
       "stormSurgeDepth": "",
       "liquefactionLevel": 3,
       "liquefactionLabel": "やや液状化しやすい",
-      "note": "土砂災害特別警戒区域（土石流） / 液状化: やや液状化しやすい",
+      "note": "土砂災害特別警戒区域（急傾斜地） / 液状化: やや液状化しやすい",
       "source": "国土数値情報（reinfolib XKT025/026/027/028/029）",
       "asOf": "2024"
     },
